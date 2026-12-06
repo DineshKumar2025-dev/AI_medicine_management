@@ -1,0 +1,55 @@
+# Integrations Strategy
+
+## 1. MVP integrations
+Keep the first version self-contained:
+- CSV import for inventory, batch and consumption data.
+- CSV export for reports.
+- Seed-data generator for repeatable demo scenarios.
+- Optional map/distance dataset for simulated transport constraints.
+
+## 2. Later integration candidates
+| System | Potential purpose | MVP approach |
+|---|---|---|
+| Hospital inventory/ERP | Stock and receipts | CSV adapter/mock API |
+| HMIS | Facility reference data | Synthetic facility master |
+| Supplier system | Lead times and order status | Simulated supplier records |
+| Logistics/maps | Distance and transit estimates | Fixed simulated travel matrix |
+| Email/SMS | Alerts and approval notifications | Mock notification adapter |
+| BI platform | Operational reporting | CSV/API export |
+| MCP host | Natural-language read-only insights | Optional adapter after REST API |
+
+## 3. Integration design
+- Use adapters so vendor-specific formats do not leak into domain logic.
+- Normalize medicine codes, units, dates and facility identifiers.
+- Validate external data before persistence.
+- Track source system, import batch, received timestamp and validation result.
+- Make imports idempotent where possible.
+- Retry transient failures with bounded backoff.
+- Send permanent failures to a review queue.
+- Never silently overwrite a newer inventory record.
+
+## 4. Data mapping
+Every source should map to canonical fields:
+- facility code
+- medicine code
+- batch number
+- unit
+- quantity
+- expiry date
+- transaction date
+- movement/consumption type
+- source record ID
+
+Unit conversions must be explicit and approved; do not assume two differently labelled units are equivalent.
+
+## 5. Security and reliability
+- Use dedicated integration credentials with least privilege.
+- Store credentials in a secret manager.
+- Use TLS.
+- Validate signatures/webhooks where applicable.
+- Restrict inbound IPs where practical.
+- Log integration run IDs and row-level outcomes.
+- Do not transmit patient data for this project.
+
+## 6. Demo integration behavior
+Provide a “Load demo scenario” action that seeds deterministic data and records the scenario version. Label all data as simulated. Keep demo reset separate from normal user operations.

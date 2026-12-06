@@ -1,0 +1,70 @@
+# Testing and QA Strategy
+
+## 1. Test pyramid
+- Unit tests: calculations, validation and matching rules.
+- Integration tests: FastAPI + test PostgreSQL, transactions and migrations.
+- API tests: status codes, schema validation and public demo behavior.
+- UI tests: critical user journeys and responsive behavior.
+- End-to-end tests: shortage-to-transfer recommendation workflow.
+- Security tests: input validation and safe local/demo deployment configuration.
+
+## 2. Critical calculation tests
+### Stockout
+Given available stock 20 and average consumption 5/day:
+- Days remaining = 4.
+- If lead time is 7 days and safety stock is 0, replenishment risk must be raised.
+- If average consumption is zero or missing, do not divide by zero; show “insufficient/no recent consumption data”.
+
+### Expiry
+Given batch quantity 60, 20 days until expiry and expected use 1/day:
+- Expected consumption before expiry = 20.
+- Estimated excess = max(0, 60 - 20) = 40.
+- Exclude expired, quarantined and recalled batches from transfer candidates.
+
+### Redistribution
+- Donor quantity after proposal must remain at or above donor safety stock.
+- Recipient quantity must not exceed calculated need unless an explicit policy permits it.
+- Donor and recipient cannot be the same facility.
+- Compatible medicine/unit and batch must be used.
+- Concurrent proposals cannot reserve the same available stock twice.
+
+## 3. Functional test cases
+| ID | Scenario | Expected result |
+|---|---|---|
+| QA-01 | Dashboard request without login | Dashboard data is returned |
+| QA-02 | Inventory request without login | Inventory data is returned |
+| QA-03 | Invalid inventory input | Validation error; no unintended data change |
+| QA-04 | Record valid consumption | Consumption history is saved |
+| QA-05 | Forecast with sufficient history | Risk and explanation displayed |
+| QA-06 | Forecast with no history | Data-insufficient status |
+| QA-07 | Near-expiry batch | Expiry risk calculated |
+| QA-08 | Expired batch as donor | Excluded |
+| QA-09 | Donor stock below safety stock | No recommendation or reduced feasible quantity |
+| QA-10 | Transfer recommendation returned | Inventory quantities remain unchanged |
+
+## 4. Non-functional QA
+- Test desktop/tablet/mobile breakpoints.
+- Keyboard-only navigation.
+- Color contrast and accessible labels.
+- API response time on representative seed data.
+- CSV import with malformed rows, duplicate rows and oversized files.
+- Database migration upgrade from a clean database.
+- Backup restore test.
+- Dependency and secret scan.
+
+## 5. Suggested tools
+- Backend: pytest, httpx, pytest-cov.
+- Frontend: Vitest, React Testing Library.
+- Browser E2E: Playwright.
+- Static checks: Ruff, mypy/pyright, ESLint, TypeScript.
+- API exploration: FastAPI Swagger UI.
+- Database: disposable test PostgreSQL database.
+
+## 6. Release gate
+Do not demo a release unless:
+- Migrations apply cleanly.
+- Critical tests pass.
+- Demo API remains restricted to a trusted local network.
+- Transfer recommendations do not mutate inventory.
+- Forecast/expiry explanations are visible.
+- Simulated data is clearly labelled.

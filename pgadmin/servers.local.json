@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "MedSupply PostgreSQL (local)",
+      "Group": "Servers",
+      "Host": "localhost",
+      "Port": 5432,
+      "MaintenanceDB": "postgres",
+      "Username": "POSTGRES",
+      "SSLMode": "prefer",
+      "Comment": "Import this server in desktop pgAdmin. Enter the PostgreSQL password from .env when prompted."
+    }
+  }
+}

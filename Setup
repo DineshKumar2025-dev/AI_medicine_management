@@ -1,0 +1,90 @@
+# Local Development Setup
+
+## 1. Prerequisites
+- Git
+- Node.js LTS and npm
+- Python 3.11+ (or a pinned version selected by the team)
+- PostgreSQL 15+ (or Docker)
+- VS Code or equivalent
+- Optional: Docker Desktop
+
+## 2. Suggested repository layout
+```text
+healthcare-supply-intelligence/
+  frontend/
+    src/
+      app/
+      components/
+      features/
+      services/
+      types/
+  backend/
+    app/
+      api/
+      core/
+      models/
+      schemas/
+      services/
+      repositories/
+      analytics/
+    migrations/
+    tests/
+  data/
+    seed/
+  docs/
+  .env.example
+  README.md
+```
+
+## 3. Backend setup
+```bash
+cd backend
+python -m venv .venv
+# Windows PowerShell:
+.venv\\Scripts\\Activate.ps1
+# macOS/Linux:
+# source .venv/bin/activate
+pip install fastapi uvicorn[standard] sqlalchemy alembic psycopg[binary] pydantic-settings python-multipart pytest httpx
+```
+
+Create a `.env` file based on `.env.example`. Example keys:
+```env
+APP_ENV=development
+DATABASE_URL=postgresql+psycopg://app_user:change-me@localhost:5432/hmsi
+FRONTEND_ORIGIN=http://localhost:5173
+DEMO_MODE=true
+```
+The current demo does not use JWT authentication. Never commit `.env`. Use a secret manager for database credentials in hosted environments.
+
+Run migrations and start:
+```bash
+alembic upgrade head
+uvicorn app.main:app --reload
+```
+API docs are normally available at `/docs` in development.
+
+## 4. Frontend setup
+```bash
+cd frontend
+npm create vite@latest . -- --template react-ts
+npm install
+npm install axios react-router-dom recharts
+npm run dev
+```
+Configure an API base URL through a frontend environment variable such as `VITE_API_BASE_URL`. Do not place secrets in frontend environment variables.
+
+## 5. Database
+Create a development database and least-privilege application user. Apply migrations rather than manually editing a shared schema. Seed deterministic demo data with a repeatable command.
+
+## 6. Environment file
+Commit `.env.example` with placeholders only. Required settings should fail fast at application startup if missing or unsafe.
+
+## 7. First run checklist
+- [ ] PostgreSQL reachable.
+- [ ] Migrations applied.
+- [ ] Demo seed loaded.
+- [ ] Backend health endpoint responds.
+- [ ] Frontend can call backend.
+- [ ] Dashboard and inventory load without login.
+- [ ] Forecast and expiry jobs run.
+- [ ] Transfer recommendations display without changing inventory.

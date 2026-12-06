@@ -1,0 +1,67 @@
+# Debugging and Troubleshooting Guide
+
+## 1. First-response checklist
+1. Reproduce the issue with exact steps.
+2. Record timestamp, selected facility and request ID (never record credentials).
+3. Check browser console and network response.
+4. Check FastAPI logs using the request ID.
+5. Check database state and transaction outcome.
+6. Determine whether the issue is UI, API, permission, calculation or data quality.
+7. Add a regression test before closing the bug.
+
+## 2. Common issues
+### Frontend cannot reach API
+- Verify backend is running and correct API base URL is configured.
+- Check CORS origin and browser network tab.
+- Confirm HTTP/HTTPS scheme and port.
+- Check reverse proxy path rewriting.
+
+### Unexpected 401/403 response
+- The current demo API has no login or authorization. Check whether a reverse proxy, browser extension or unrelated service is generating the response.
+- Do not add authentication workarounds without first confirming the source of the response.
+
+### Inventory balance is incorrect
+- Compare batch balance with stock movement ledger.
+- Inspect duplicate requests and idempotency keys.
+- Check transaction rollback and concurrent updates.
+- Use a correcting movement; do not silently overwrite historical movements.
+
+### Forecast looks unreasonable
+- Verify consumption units and date range.
+- Check missing days, zero demand, outliers and duplicate consumption records.
+- Verify available quantity excludes reserved stock.
+- Verify lead time and safety stock units.
+- Display “insufficient data” rather than inventing a forecast.
+
+### Expiry recommendation is wrong
+- Check expiry timezone/date interpretation (expiry is a date).
+- Verify batch status and remaining quantity.
+- Confirm consumption estimate is for the same medicine and facility.
+- Confirm a transfer can arrive and be consumed before expiry.
+
+### Duplicate transfer or negative stock
+- Use a database transaction and row-level locks.
+- Re-check available quantity at confirmation.
+- Add unique/idempotency constraints.
+- Ensure donor and recipient stock movements are committed atomically.
+
+### CSV import fails
+- Validate headers, encoding, date formats, decimal quantities and required IDs.
+- Return row-level errors without partially importing invalid rows unless partial import is explicitly designed.
+- Prevent spreadsheet formula injection in exported CSV.
+
+## 3. Useful logs
+Include: timestamp, severity, request ID, route, selected facility, error code and duration. Exclude: password, token, secret, full sensitive payload.
+
+## 4. Bug report template
+- Title:
+- Environment/build:
+- Selected facility:
+- Preconditions:
+- Steps to reproduce:
+- Expected:
+- Actual:
+- Request ID:
+- Relevant sanitized logs:
+- Severity/priority:
+- Regression test added:

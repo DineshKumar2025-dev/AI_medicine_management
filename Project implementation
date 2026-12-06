@@ -1,0 +1,68 @@
+# Project Implementation Plan
+
+## Phase 0 — Confirm scope
+- Confirm synthetic-data-only demonstration.
+- Agree on facilities, medicines, units and transfer constraints.
+- Define stockout horizon and expiry-risk thresholds.
+- Decide whether maps/MCP/external integrations are out of MVP.
+
+Deliverable: signed-off MVP checklist and sample scenario.
+
+## Phase 1 — Foundation
+- Create repository and frontend/backend skeleton.
+- Configure PostgreSQL, SQLAlchemy and Alembic.
+- Add environment configuration and health endpoint.
+- Add logging, error handling and CI checks.
+
+Deliverable: app starts locally and migrations run cleanly.
+
+## Phase 2 — Catalogue and inventory
+- Add medicines, batches and stock movements.
+- Build inventory table and forms.
+- Add CSV import and deterministic demo seed.
+- Add transaction-safe stock updates and audit logs.
+
+Deliverable: accurate batch-level stock ledger.
+
+## Phase 3 — Intelligence
+- Implement consumption aggregation and baseline forecast.
+- Implement expiry-risk calculation.
+- Store versioned forecast outputs and explanations.
+- Build dashboard and detail screens.
+
+Deliverable: transparent stockout and expiry intelligence.
+
+## Phase 4 — Redistribution
+- Implement donor/recipient candidate matching.
+- Add batch eligibility, safety stock and transport constraints.
+- Return informational recommendations without changing stock.
+
+Deliverable: complete, auditable redistribution workflow.
+
+## Phase 5 — Procurement and reporting
+- Calculate reorder point and suggested quantity.
+- Show procurement alternatives and explanation.
+- Add CSV exports and summary metrics.
+
+Deliverable: procurement decision support.
+
+## Phase 6 — QA and demo readiness
+- Run unit, integration, API and E2E tests.
+- Test responsive layout and accessibility.
+- Verify public-demo network restrictions and no-stock-mutation behavior.
+- Prepare a scripted scenario and reset command.
+
+Deliverable: stable end-to-end demo.
+
+## Suggested priority
+P0: inventory, seed data, stockout, expiry and redistribution recommendations.
+P1: procurement, reports, polished charts and notifications.
+P2: live ERP/HMIS, maps API, MCP, advanced ML and production deployment.
+
+## Demo script
+1. Open the dashboard and show the facilities.
+2. Show inventory and a forecast shortage.
+3. Show eligible surplus and expiry risk at another hospital.
+4. Review the transfer recommendation and its assumptions.
+5. Confirm that the recommendation does not change inventory.
+6. Show the procurement alternative and explain why redistribution may help.

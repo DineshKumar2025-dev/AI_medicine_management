@@ -1,0 +1,62 @@
+# MCP Connection Guide (Optional)
+
+> Future integration guidance only. The current demo has no MCP adapter and no authentication or authorization. Keep the REST API on a trusted local/demo network.
+
+## 1. What MCP means here
+MCP usually means **Model Context Protocol**: a standard way for an AI client to discover and call tools exposed by an MCP server.
+
+MCP is **not required** by the challenge and should not be a dependency for core inventory, forecasting or transfer workflows. Build and test the normal REST API first.
+
+## 2. Safe use cases
+An optional read-only MCP server could expose:
+- `get_facility_summary`
+- `list_stockout_risks`
+- `list_expiry_risks`
+- `explain_forecast`
+- `find_redistribution_candidates`
+
+A later controlled write capability might create a draft transfer proposal, but should never approve or confirm a transfer autonomously.
+
+## 3. Recommended boundary
+AI client → MCP server/adapter → authenticated application service layer → PostgreSQL.
+
+Do not let an MCP server connect directly to production database tables or bypass FastAPI business rules. Reuse the same permission and facility-scope checks as REST endpoints.
+
+## 4. Tool contract principles
+Each tool should:
+- Have a narrow, documented purpose.
+- Validate arguments with a schema.
+- Require authenticated identity and authorized facility scope.
+- Return minimal, structured information.
+- Mark synthetic/demo data clearly.
+- Avoid exposing personal or confidential information.
+- Be read-only by default.
+- Log tool invocation, actor, scope and outcome.
+
+## 5. Example tool definitions (conceptual)
+```json
+{
+  "name": "list_stockout_risks",
+  "description": "List stockout forecasts for facilities the caller may access.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "facility_id": { "type": "string", "format": "uuid" },
+      "horizon_days": { "type": "integer", "minimum": 1, "maximum": 90 }
+    },
+    "required": ["horizon_days"]
+  }
+}
+```
+
+## 6. Connection checklist
+1. Choose an MCP SDK and transport supported by your AI host.
+2. Implement the adapter as a separate process/service.
+3. Authenticate the calling identity; do not trust a user-supplied role.
+4. Call application service methods, not raw SQL.
+5. Add per-tool authorization, validation, rate limits and audit logs.
+6. Test unauthorized facility IDs and malformed arguments.
+7. Keep write tools disabled until approval workflow is complete.
+8. Document how to start, stop and revoke the MCP connection.
+
+Exact client configuration differs by MCP host and SDK version. Do not copy a generic config into an unknown client; follow that host's current documentation.

@@ -1,0 +1,84 @@
+# Authentication and Security
+
+> Future-production guidance only: the current demo intentionally has no login, user accounts, or authorization. Its API is public to callers who can reach it, so run it only on a trusted local/demo network with synthetic data.
+
+## 1. Scope
+The project should include basic authentication and strong authorization even though the challenge statement does not explicitly mandate a login system. Because data belongs to separate facilities and transfer approvals affect stock, access control is a sensible MVP requirement.
+
+## 2. Authentication
+- Email + password for the demo.
+- Hash passwords with Argon2id (preferred) or bcrypt using a maintained library.
+- Never store plaintext passwords or reversible password encryption.
+- Generic login error message; do not reveal whether an email exists.
+- Rate-limit login and password-reset attempts.
+- Revoke sessions/refresh tokens on logout.
+- Use short-lived access credentials and controlled refresh.
+- For browser clients, prefer secure HttpOnly, Secure, SameSite cookies with a deliberate CSRF strategy.
+- Never put secrets or long-lived refresh tokens in source control or localStorage.
+
+## 3. Authorization model
+Use RBAC plus facility scope.
+
+Example permissions:
+- `facility.read`
+- `facility.manage`
+- `inventory.read`
+- `inventory.manage`
+- `forecast.read`
+- `forecast.run`
+- `transfer.propose`
+- `transfer.approve`
+- `transfer.confirm`
+- `procurement.read`
+- `procurement.manage`
+- `audit.read`
+- `user.manage`
+
+A user must have both the required permission and valid membership/scope for the requested facility. Platform-wide permissions must be rare and explicit.
+
+## 4. Critical rules
+- Enforce access on every backend request.
+- Do not rely on hidden buttons or frontend route guards.
+- Prevent insecure direct object references: validate ownership/scope for every resource ID.
+- A transfer proposer should not be able to approve their own proposal unless a documented demo policy explicitly permits it. Prefer separation of duties.
+- Approval must re-check stock and batch eligibility at approval/confirmation time.
+- Use transactions and row locks for stock changes.
+- Record actor, action, entity, facility, timestamp and reason in audit logs.
+
+## 5. Data protection
+- Use synthetic data only in the demo.
+- Do not collect patient names, diagnoses, prescriptions or identifiers.
+- Encrypt traffic with HTTPS.
+- Protect database backups and credentials.
+- Restrict database network access.
+- Use least-privilege database credentials.
+- Avoid logging passwords, tokens, secrets or sensitive request bodies.
+- Set CORS to known frontend origins only.
+
+## 6. Application security controls
+- Pydantic validation and strict input bounds.
+- Parameterized SQL / ORM; never concatenate untrusted SQL.
+- CSRF protection if cookie-based auth is used.
+- Content Security Policy and secure headers at deployment.
+- Rate limiting on login and expensive analytics endpoints.
+- File upload size/type limits and CSV content validation.
+- Dependency scanning and pinned production dependencies.
+- Error responses must not expose stack traces.
+- Backups and restore testing.
+
+## 7. Audit and governance
+Audit login failures, user/role changes, inventory adjustments, batch quarantine, transfer creation/approval/rejection/confirmation, procurement decisions and data imports.
+
+Audit logs should be append-only to application users. Restrict access and define retention. Avoid putting sensitive data into free-text metadata.
+
+## 8. Demo security checklist
+- [ ] Passwords hashed.
+- [ ] Secrets stored in `.env` and excluded from Git.
+- [ ] JWT/cookie configuration documented.
+- [ ] Facility scope tested on every resource endpoint.
+- [ ] Unauthorized transfer approval returns 403.
+- [ ] User cannot access another facility by changing URL IDs.
+- [ ] CORS restricted.
+- [ ] Login throttling configured.
+- [ ] Critical actions audited.
+- [ ] No real patient data.

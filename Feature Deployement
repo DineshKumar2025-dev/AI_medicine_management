@@ -1,0 +1,61 @@
+# Feature Development Workflow
+
+## 1. Before coding
+For each feature, document:
+- User problem and intended outcome.
+- Data scope.
+- Inputs, outputs and validation rules.
+- Failure and empty states.
+- Audit requirements.
+- Acceptance criteria and tests.
+
+## 2. Implementation sequence
+1. Update database model and Alembic migration.
+2. Add Pydantic request/response schemas.
+3. Implement domain/service logic.
+4. Add repository/data access methods.
+5. Add API route and input validation.
+6. Add unit and integration tests.
+7. Add frontend API client and TypeScript types.
+8. Build UI states: loading, success, empty, validation error and server error.
+9. Confirm recommendations do not perform real-world actions or mutate stock unexpectedly.
+10. Update docs and demo seed data.
+
+## 3. Branch and commit convention
+- Branch: `feature/stockout-forecast`, `fix/transfer-quantity-validation`
+- Commits: `feat: add stockout forecast endpoint`, `fix: prevent duplicate transfer confirmation`
+- Keep pull requests focused and reviewable.
+
+## 4. Definition of done
+- Acceptance criteria met.
+- Public-demo access is clearly documented; deployment stays on a trusted network.
+- Input and business validation implemented.
+- Unit/integration/UI tests pass.
+- No secrets committed.
+- Error and empty states handled.
+- Transfer suggestions remain informational and do not alter inventory.
+- API and database docs updated.
+- Feature works with deterministic demo data.
+
+## 5. Feature-specific guardrails
+### Stockout
+Show method, historical window, units, data freshness and insufficient-data state.
+
+### Expiry
+Calculate per batch; distinguish near-expiry from already expired; do not recommend expired stock.
+
+### Redistribution
+Re-check deterministic constraints when calculating suggestions. Recommendations do not approve or execute transfers and do not alter inventory.
+
+### Procurement
+Show the calculation and inbound quantities; recommendation must remain a draft.
+
+## 6. Pull request checklist
+- [ ] Scope and acceptance criteria linked.
+- [ ] Migration reviewed.
+- [ ] Public API and input validation tested.
+- [ ] Tests added and passing.
+- [ ] API schema updated.
+- [ ] UI loading/error/empty states covered.
+- [ ] Recommendations do not mutate stock.
+- [ ] Documentation updated.

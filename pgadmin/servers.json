@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "MedSupply PostgreSQL",
+      "Group": "Servers",
+      "Host": "db",
+      "Port": 5432,
+      "MaintenanceDB": "medsupply",
+      "Username": "POSTGRES",
+      "SSLMode": "prefer",
+      "Comment": "Project PostgreSQL database. Enter the POSTGRES_PASSWORD from .env when prompted."
+    }
+  }
+}
