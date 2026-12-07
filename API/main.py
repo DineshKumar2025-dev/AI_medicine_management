@@ -69,6 +69,9 @@ class InventoryCreate(BaseModel):
     minimum_stock: int = Field(ge=0)
     daily_consumption: float = Field(ge=0)
     supplier_lead_time_days: int = Field(ge=0)
+    batch_number: str | None = Field(default=None, min_length=1, max_length=40)
+    manufactured_on: date | None = None
+    expires_on: date | None = None
 
     class Config:
         extra = "forbid"
@@ -759,8 +762,39 @@ def create_inventory_item(
             status_code=409,
             detail="This medicine already has an inventory record at this hospital. Update it instead.",
         )
-    item = InventoryItem(**payload.model_dump())
+    batch_details = (payload.batch_number, payload.manufactured_on, payload.expires_on)
+    if any(value is not None for value in batch_details) and not all(
+        value is not None for value in batch_details
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Batch number, manufacturing date, and expiry date must be provided together.",
+        )
+    if (
+        payload.manufactured_on is not None
+        and payload.expires_on is not None
+        and payload.expires_on < payload.manufactured_on
+    ):
+        raise HTTPException(status_code=422, detail="Expiry date cannot be before manufacturing date.")
+
+    item = InventoryItem(
+        **payload.model_dump(exclude={"batch_number", "manufactured_on", "expires_on"})
+    )
     session.add(item)
+    session.flush()
+    if (
+        payload.batch_number is not None
+        and payload.manufactured_on is not None
+        and payload.expires_on is not None
+    ):
+        item.batches.append(
+            Batch(
+                batch_number=payload.batch_number,
+                manufactured_on=payload.manufactured_on,
+                expires_on=payload.expires_on,
+                quantity=item.quantity,
+            )
+        )
     session.commit()
     session.refresh(item)
     return inventory_item_response(item)

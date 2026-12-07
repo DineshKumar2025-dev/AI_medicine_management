@@ -22,6 +22,8 @@ This demo has no login or authorization. All routes are open to callers that can
 | POST | `/inventory/{item_id}/batches` | Add a batch |
 | POST | `/inventory/{item_id}/consumption` | Record consumption |
 
+When creating inventory, `batch_number`, `manufactured_on`, and `expires_on` may be supplied together to save the initial batch atomically with the stock record. Its batch quantity is set to the on-hand quantity. Existing clients may omit all three fields.
+
 Consumption is stored as one daily total per inventory record and date. Posting a new date returns `201`; posting an existing date replaces that day's value and returns `200`. Consumption history does not change the on-hand quantity.
 
 ## 3. Intelligence

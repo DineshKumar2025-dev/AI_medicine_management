@@ -476,6 +476,9 @@ function InventoryDialog({ dialog, hospitals, medicines, onClose, onSaved }) {
         minimum_stock: "0",
         daily_consumption: "0",
         supplier_lead_time_days: "0",
+        batch_number: "",
+        manufactured_on: todayValue,
+        expires_on: "",
       };
     }
     if (mode === "edit") {
@@ -538,6 +541,9 @@ function InventoryDialog({ dialog, hospitals, medicines, onClose, onSaved }) {
           minimum_stock: Number(values.minimum_stock),
           daily_consumption: Number(values.daily_consumption),
           supplier_lead_time_days: Number(values.supplier_lead_time_days),
+          batch_number: values.batch_number.trim(),
+          manufactured_on: values.manufactured_on,
+          expires_on: values.expires_on,
         });
       } else if (mode === "edit") {
         await updateInventory(item.id, {
@@ -612,6 +618,13 @@ function InventoryDialog({ dialog, hospitals, medicines, onClose, onSaved }) {
             {field("Supplier lead time (days)", "supplier_lead_time_days", "number", { step: "1" })}
           </>
         )}
+        {mode === "inventory" && (
+          <>
+            {field("Batch number", "batch_number", "text", { maxLength: 40 })}
+            {field("Manufacturing date", "manufactured_on", "date")}
+            {field("Expiry date", "expires_on", "date")}
+          </>
+        )}
         {mode === "batch" && (
           <>
             {field("Batch number", "batch_number", "text", { maxLength: 40 })}
@@ -640,7 +653,7 @@ function InventoryDialog({ dialog, hospitals, medicines, onClose, onSaved }) {
           <div className="inventory-form-grid">{inventoryFields()}</div>
           {mode === "batch" && <p className="inventory-form-help">Batch quantity is part of the current on-hand total. Update the total separately when stock arrives.</p>}
           {mode === "consumption" && <p className="inventory-form-help">One daily total is stored per date; saving an existing date replaces its value. This updates forecast history, not on-hand quantity.</p>}
-          {mode === "inventory" && <p className="inventory-form-help">After saving stock, use Batch on its row to add manufacturing and expiry details.</p>}
+          {mode === "inventory" && <p className="inventory-form-help">Batch details are saved with the stock record and the batch quantity matches the on-hand quantity.</p>}
           {error && <div className="form-error" role="alert">{error}</div>}
           <div className="inventory-dialog-actions">
             <button className="button button-secondary" type="button" onClick={onClose} disabled={saving}>Cancel</button>

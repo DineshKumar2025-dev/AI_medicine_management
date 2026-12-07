@@ -217,6 +217,9 @@ class SupplyIntelligenceTests(unittest.TestCase):
                     "minimum_stock": 5,
                     "daily_consumption": 2,
                     "supplier_lead_time_days": 4,
+                    "batch_number": "OPENING-TEST-BATCH",
+                    "manufactured_on": "2026-01-01",
+                    "expires_on": "2028-01-01",
                 },
             )
             self.assertEqual(inventory_response.status_code, 201)
@@ -254,6 +257,13 @@ class SupplyIntelligenceTests(unittest.TestCase):
         saved_item = next(row for row in persisted.json() if row["id"] == item_id)
         self.assertEqual(saved_item["quantity"], 42)
         self.assertEqual(saved_item["batches"][0]["batch_number"], "TEST-BATCH-1")
+        opening_batch = next(
+            batch
+            for batch in saved_item["batches"]
+            if batch["batch_number"] == "OPENING-TEST-BATCH"
+        )
+        self.assertEqual(opening_batch["expires_on"], "2028-01-01")
+        self.assertEqual(opening_batch["quantity"], 25)
         forecast_row = next(
             row for row in dashboard.json()["inventory"] if row["id"] == item_id
         )
