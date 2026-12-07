@@ -3,7 +3,7 @@
 > Future-production guidance only: the current demo intentionally has no login, user accounts, or authorization. Its API is public to callers who can reach it, so run it only on a trusted local/demo network with synthetic data.
 
 ## 1. Scope
-The project should include basic authentication and strong authorization even though the challenge statement does not explicitly mandate a login system. Because data belongs to separate facilities and transfer approvals affect stock, access control is a sensible MVP requirement.
+The current demo intentionally has no login or authorization because those features are outside its scope. Before production or exposure beyond a trusted local/demo network, add authentication and strong authorization for facility data and stock-related operations.
 
 ## 2. Authentication
 - Email + password for the demo.

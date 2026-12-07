@@ -4,13 +4,15 @@ A demo decision-support platform for multi-hospital medicine inventory, stockout
 
 ## Run with Docker Compose
 
-1. Copy `.env.example` to `.env`. The example database and pgAdmin credentials are for local development only.
+1. Copy `.env.example` to `.env` and set a unique, strong URL-safe value for `POSTGRES_PASSWORD` and a unique, strong value for `PGADMIN_DEFAULT_PASSWORD`; Compose will refuse to start while either is empty.
 2. From the repository root, run `docker compose up --build`.
 3. Open the dashboard at <http://localhost:5173>.
 4. Open the FastAPI documentation at <http://localhost:8000/docs>.
 5. Open pgAdmin at <http://localhost:5050> and sign in with `PGADMIN_DEFAULT_EMAIL` and `PGADMIN_DEFAULT_PASSWORD` from `.env`. The **MedSupply PostgreSQL** server is pre-registered; connect to it with `POSTGRES_PASSWORD` from `.env` when prompted.
 
 PostgreSQL creates the database named by `POSTGRES_DB`; the API creates its tables and inserts simulated inventory the first time it starts. PostgreSQL data is kept in the `postgres_data` volume, and pgAdmin's saved server connection is kept in `pgadmin_data`. The pre-registered pgAdmin connection uses the default database name and user in `.env.example`; if you change `POSTGRES_DB` or `POSTGRES_USER`, also update `pgadmin/servers.json`.
+
+Compose publishes the database, API, frontend, and pgAdmin ports on loopback only. The API has no authentication or authorization, so this demo must not be exposed publicly; add production-grade access controls before deploying beyond a trusted local environment.
 
 To browse the data in pgAdmin, expand **Servers → MedSupply PostgreSQL → Databases → medsupply → Schemas → public → Tables**. Refresh the Tables node after the API starts.
 
@@ -37,6 +39,21 @@ npm run dev
 ```
 
 Alternatively, double-click `run-api.bat` to start the Python backend. The API connects to the PostgreSQL URL in `.env`; keep the database service running. For local API runs, connect to PostgreSQL at `localhost:5432` (the Compose-hosted pgAdmin connection uses the internal host `db`).
+
+## Keyboard shortcuts
+
+Use **Alt+1** through **Alt+6** to open the corresponding dashboard page:
+
+| Shortcut | Page |
+| --- | --- |
+| Alt+1 | Overview |
+| Alt+2 | Inventory |
+| Alt+3 | AI predictions |
+| Alt+4 | Expiry management |
+| Alt+5 | Redistribution |
+| Alt+6 | Procurement |
+
+Shortcuts are ignored while focus is in a text field or while a dialog is open.
 
 Set `SEED_DEMO_DATA=false` in `.env` to start with an empty business database. Use the interactive API at <http://localhost:8000/docs>:
 

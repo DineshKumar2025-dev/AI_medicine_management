@@ -45,6 +45,20 @@ button { cursor: pointer; }
 .nav-item:hover { color: var(--teal); background: #f5faf9; }
 .nav-item.nav-active { color: #147d76; background: #eaf5f3; font-weight: 700; }
 .nav-item > span:nth-child(2) { flex: 1; }
+.nav-shortcut { padding: 2px 5px; border: 1px solid #e8edf1; border-radius: 4px; color: #8995a8; background: #fff; font: inherit; font-size: 10px; font-weight: 500; white-space: nowrap; }
+.tooltip { --bs-tooltip-max-width: 220px; --bs-tooltip-padding-x: 9px; --bs-tooltip-padding-y: 6px; --bs-tooltip-font-size: 12px; --bs-tooltip-color: #fff; --bs-tooltip-bg: #26364f; --bs-tooltip-border-radius: 5px; --bs-tooltip-opacity: .97; --bs-tooltip-arrow-width: 8px; --bs-tooltip-arrow-height: 4px; position: absolute; z-index: 1080; display: block; margin: 0; font-size: var(--bs-tooltip-font-size); line-height: 1.4; word-wrap: break-word; opacity: 0; }
+.tooltip.show { opacity: var(--bs-tooltip-opacity); }
+.tooltip .tooltip-arrow { position: absolute; display: block; width: var(--bs-tooltip-arrow-width); height: var(--bs-tooltip-arrow-height); }
+.tooltip .tooltip-arrow::before { position: absolute; content: ""; border-color: transparent; border-style: solid; }
+.bs-tooltip-top .tooltip-arrow, .bs-tooltip-auto[data-popper-placement^="top"] .tooltip-arrow { bottom: calc(-1 * var(--bs-tooltip-arrow-height)); }
+.bs-tooltip-top .tooltip-arrow::before, .bs-tooltip-auto[data-popper-placement^="top"] .tooltip-arrow::before { top: -1px; border-width: var(--bs-tooltip-arrow-height) calc(var(--bs-tooltip-arrow-width) * .5) 0; border-top-color: var(--bs-tooltip-bg); }
+.bs-tooltip-end .tooltip-arrow, .bs-tooltip-auto[data-popper-placement^="right"] .tooltip-arrow { left: calc(-1 * var(--bs-tooltip-arrow-height)); width: var(--bs-tooltip-arrow-height); height: var(--bs-tooltip-arrow-width); }
+.bs-tooltip-end .tooltip-arrow::before, .bs-tooltip-auto[data-popper-placement^="right"] .tooltip-arrow::before { right: -1px; border-width: calc(var(--bs-tooltip-arrow-width) * .5) var(--bs-tooltip-arrow-height) calc(var(--bs-tooltip-arrow-width) * .5) 0; border-right-color: var(--bs-tooltip-bg); }
+.bs-tooltip-bottom .tooltip-arrow, .bs-tooltip-auto[data-popper-placement^="bottom"] .tooltip-arrow { top: calc(-1 * var(--bs-tooltip-arrow-height)); }
+.bs-tooltip-bottom .tooltip-arrow::before, .bs-tooltip-auto[data-popper-placement^="bottom"] .tooltip-arrow::before { bottom: -1px; border-width: 0 calc(var(--bs-tooltip-arrow-width) * .5) var(--bs-tooltip-arrow-height); border-bottom-color: var(--bs-tooltip-bg); }
+.bs-tooltip-start .tooltip-arrow, .bs-tooltip-auto[data-popper-placement^="left"] .tooltip-arrow { right: calc(-1 * var(--bs-tooltip-arrow-height)); width: var(--bs-tooltip-arrow-height); height: var(--bs-tooltip-arrow-width); }
+.bs-tooltip-start .tooltip-arrow::before, .bs-tooltip-auto[data-popper-placement^="left"] .tooltip-arrow::before { left: -1px; border-width: calc(var(--bs-tooltip-arrow-width) * .5) 0 calc(var(--bs-tooltip-arrow-width) * .5) var(--bs-tooltip-arrow-height); border-left-color: var(--bs-tooltip-bg); }
+.tooltip-inner { max-width: var(--bs-tooltip-max-width); padding: var(--bs-tooltip-padding-y) var(--bs-tooltip-padding-x); color: var(--bs-tooltip-color); text-align: center; background: var(--bs-tooltip-bg); border-radius: var(--bs-tooltip-border-radius); }
 .nav-badge { min-width: 20px; padding: 2px 6px; border-radius: 12px; color: #b74855; background: #fae9eb; text-align: center; font-size: 12.0px; font-weight: 700; }
 .sidebar-bottom { margin-top: auto; }
 .network-status { display: flex; align-items: center; gap: 8px; margin: 0 7px 17px; padding: 10px 8px; border-top: 1px solid #f0f2f5; color: #7d899a; font-size: 12.0px; }
@@ -74,6 +88,7 @@ button { cursor: pointer; }
 .eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; background: #37a995; }
 h1, h2, p { margin-top: 0; }
 h1 { margin: 8px 0 5px; color: #1d304d; font-family: Manrope, sans-serif; font-size: clamp(29px, 2.64vw, 35px); font-weight: 700; letter-spacing: -.9px; }
+h1[tabindex="-1"]:focus-visible { outline: 2px solid #167e78; outline-offset: 4px; border-radius: 2px; }
 .page-heading p { margin: 0; color: #8390a2; font-size: 14.4px; }
 .heading-actions { display: flex; gap: 9px; }
 .network-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: -7px 0 17px; padding: 11px 14px; border: 1px solid #e9edf3; border-radius: 9px; background: #fff; }

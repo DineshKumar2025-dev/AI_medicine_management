@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Tooltip from "bootstrap/js/dist/tooltip";
 import {
   Activity,
   ArrowDownRight,
@@ -103,6 +104,7 @@ function filterNetworkRows(rows, facility, medicine, facilityFields = ["hospital
 
 function App() {
   const [activePage, setActivePage] = useState("Overview");
+  const [pageFocusRequest, setPageFocusRequest] = useState(0);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -113,6 +115,14 @@ function App() {
   const [selectedFacility, setSelectedFacility] = useState("");
   const [selectedMedicine, setSelectedMedicine] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const appShellRef = useRef(null);
+  const pageHeadingRef = useRef(null);
+
+  function navigate(label) {
+    setActivePage(label);
+    setMobileNavOpen(false);
+    setPageFocusRequest((request) => request + 1);
+  }
 
   useEffect(() => {
     let active = true;
@@ -132,6 +142,51 @@ function App() {
       });
     return () => { active = false; };
   }, [reloadKey]);
+
+  useEffect(() => {
+    if (pageFocusRequest > 0) pageHeadingRef.current?.focus();
+  }, [pageFocusRequest]);
+
+  useEffect(() => {
+    const appShell = appShellRef.current;
+    if (!appShell) return undefined;
+
+    const tooltips = new Tooltip(appShell, {
+      selector: "button:not(:disabled)",
+      title(element) {
+        return element.getAttribute("aria-label")
+          || element.getAttribute("title")
+          || element.textContent.replace(/\s+/g, " ").trim();
+      },
+    });
+
+    return () => tooltips.dispose();
+  }, []);
+
+  useEffect(() => {
+    function handlePageShortcut(event) {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!/^Digit[1-6]$/.test(event.code)) return;
+
+      const focusedElement = document.activeElement;
+      if (
+        focusedElement instanceof HTMLElement
+        && (focusedElement.isContentEditable || focusedElement.matches("input, textarea, select, [role='textbox']"))
+      ) {
+        return;
+      }
+      if (document.querySelector('[aria-modal="true"]')) return;
+
+      const page = navigation[Number(event.code.slice(-1)) - 1];
+      if (!page) return;
+
+      event.preventDefault();
+      navigate(page.label);
+    }
+
+    window.addEventListener("keydown", handlePageShortcut);
+    return () => window.removeEventListener("keydown", handlePageShortcut);
+  }, []);
 
   function refreshData() {
     setReloadKey((key) => key + 1);
@@ -176,13 +231,8 @@ function App() {
     }
     : data;
 
-  function navigate(label) {
-    setActivePage(label);
-    setMobileNavOpen(false);
-  }
-
   return (
-    <div className="app-shell">
+    <div className="app-shell" ref={appShellRef}>
       <aside className={`sidebar ${mobileNavOpen ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><Activity size={21} strokeWidth={2.5} /></div>
@@ -196,7 +246,7 @@ function App() {
         </div>
         <div className="nav-caption">WORKSPACE</div>
         <nav className="side-nav" aria-label="Main navigation">
-          {visibleNavigation.map(({ label, icon: Icon }) => {
+          {visibleNavigation.map(({ label, icon: Icon }, index) => {
             const badgeCount =
               label === "AI predictions"
                 ? filteredStockouts.length
@@ -208,6 +258,8 @@ function App() {
                 key={label}
                 className={`nav-item ${activePage === label ? "nav-active" : ""}`}
                 onClick={() => navigate(label)}
+                aria-keyshortcuts={`Alt+${index + 1}`}
+                title={label}
               >
                 <Icon size={18} strokeWidth={1.8} />
                 <span>{label}</span>
@@ -218,7 +270,7 @@ function App() {
         </nav>
         <div className="sidebar-bottom">
           <div className="network-status"><span className="status-dot" /><span>Network systems healthy</span></div>
-          <button className="nav-item support-item" onClick={() => setActivePage("Overview")}><CircleHelp size={18} /><span>Help & support</span></button>
+          <button className="nav-item support-item" onClick={() => navigate("Overview")}><CircleHelp size={18} /><span>Help & support</span></button>
           <div className="profile">
             <div className="profile-avatar">MS</div>
             <div className="profile-copy"><strong>Demo workspace</strong><span>Network-wide view</span></div>
@@ -243,7 +295,7 @@ function App() {
           <section className="page-heading">
             <div>
               <div className="eyebrow"><span className="eyebrow-dot" /> SUPPLY INTELLIGENCE</div>
-              <h1>{activePage === "Overview" ? `${greetingForCurrentTime()}, there` : activePage}</h1>
+              <h1 ref={pageHeadingRef} tabIndex={-1}>{activePage === "Overview" ? `${greetingForCurrentTime()}, there` : activePage}</h1>
               <p>{activePage === "Overview" ? "Here’s what’s happening across the hospital network today." : pageDescriptions[activePage]}</p>
             </div>
             <div className="heading-actions">
