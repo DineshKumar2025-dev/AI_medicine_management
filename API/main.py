@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import (
@@ -308,6 +308,7 @@ def build_dashboard(session: Session) -> dict[str, Any]:
     hospitals = list(session.scalars(select(Hospital)))
 
     inventory_rows: list[dict[str, Any]] = []
+    stockout_predictions: list[dict[str, Any]] = []
     stockout_risks: list[dict[str, Any]] = []
     procurement: list[dict[str, Any]] = []
     expiry_risks: list[dict[str, Any]] = []
@@ -331,27 +332,50 @@ def build_dashboard(session: Session) -> dict[str, Any]:
             and days_to_stockout <= item.supplier_lead_time_days + 3
         )
         is_below_minimum = item.quantity <= item.minimum_stock
+        risk_level = "healthy"
         if in_stockout_window or is_below_minimum:
-            risk_level = (
-                "high"
-                if days_to_stockout is None or days_to_stockout <= item.supplier_lead_time_days
-                else "medium"
-            )
-            stockout_risks.append(
-                {
-                    "id": item.id,
-                    "medicine": item.medicine.name,
-                    "category": item.medicine.category,
-                    "unit": item.medicine.unit,
-                    "hospital": item.hospital.name,
-                    "current_quantity": item.quantity,
-                    "daily_consumption": daily_consumption,
-                    "days_until_stockout": days_to_stockout,
-                    "supplier_lead_time_days": item.supplier_lead_time_days,
-                    "risk_level": risk_level,
-                    "recommended_action": "Review redistribution or urgent replenishment",
-                }
-            )
+            if days_to_stockout is not None and days_to_stockout <= 3:
+                risk_level = "critical"
+            elif days_to_stockout is None or days_to_stockout <= item.supplier_lead_time_days:
+                risk_level = "high"
+            else:
+                risk_level = "watch"
+        lead_time_gap_days = (
+            max(0, item.supplier_lead_time_days - days_to_stockout)
+            if days_to_stockout is not None
+            else None
+        )
+        prediction = {
+            "id": item.id,
+            "medicine": item.medicine.name,
+            "category": item.medicine.category,
+            "unit": item.medicine.unit,
+            "hospital": item.hospital.name,
+            "current_quantity": item.quantity,
+            "daily_consumption": daily_consumption,
+            "days_until_stockout": days_to_stockout,
+            "estimated_stockout_date": (
+                (today + timedelta(days=days_to_stockout)).isoformat()
+                if days_to_stockout is not None
+                else None
+            ),
+            "supplier_lead_time_days": item.supplier_lead_time_days,
+            "lead_time_gap_days": lead_time_gap_days,
+            "shortage_quantity": (
+                math.ceil(daily_consumption * lead_time_gap_days)
+                if lead_time_gap_days is not None
+                else None
+            ),
+            "risk_level": risk_level,
+            "recommended_action": (
+                "Continue routine monitoring"
+                if risk_level == "healthy"
+                else "Review redistribution or urgent replenishment"
+            ),
+        }
+        stockout_predictions.append(prediction)
+        if risk_level != "healthy":
+            stockout_risks.append(prediction)
         else:
             on_track_count += 1
 
@@ -393,7 +417,15 @@ def build_dashboard(session: Session) -> dict[str, Any]:
                     "daily_consumption": daily_consumption,
                     "minimum_stock": item.minimum_stock,
                     "supplier_lead_time_days": item.supplier_lead_time_days,
+                    "coverage_days": 14,
+                    "eligible_incoming_quantity": 0,
                     "suggested_order_quantity": suggested_quantity,
+                    "urgency": (
+                        "urgent"
+                        if days_to_stockout is not None
+                        and days_to_stockout <= item.supplier_lead_time_days
+                        else "review"
+                    ),
                 }
             )
 
@@ -416,6 +448,7 @@ def build_dashboard(session: Session) -> dict[str, Any]:
                         "unit": item.medicine.unit,
                         "batch_number": batch.batch_number,
                         "quantity": batch.quantity,
+                        "expires_on": batch.expires_on.isoformat(),
                         "days_to_expiry": expiry_day,
                         "expected_consumption": expected_consumption,
                         "at_risk_quantity": at_risk_quantity,
@@ -425,13 +458,14 @@ def build_dashboard(session: Session) -> dict[str, Any]:
             prior_expiry_day = expiry_day
 
     transfer_recommendations = recommend_transfers(items, today)
+    risk_rank = {"critical": 0, "high": 1, "watch": 2}
     stockout_risks.sort(
-        key=lambda row: (0 if row["risk_level"] == "high" else 1, row["days_until_stockout"] or 0)
+        key=lambda row: (risk_rank[row["risk_level"]], row["days_until_stockout"] or 0)
     )
     expiry_risks.sort(key=lambda row: row["days_to_expiry"])
     procurement.sort(key=lambda row: row["suggested_order_quantity"], reverse=True)
 
-    risk_count = sum(row["risk_level"] == "high" for row in stockout_risks)
+    risk_count = sum(row["risk_level"] in {"critical", "high"} for row in stockout_risks)
     inventory_count = len(items)
     network_health = round(on_track_count / inventory_count * 100) if inventory_count else 100
     return {
@@ -449,6 +483,7 @@ def build_dashboard(session: Session) -> dict[str, Any]:
             "on_track_count": on_track_count,
         },
         "inventory": inventory_rows,
+        "stockout_predictions": stockout_predictions,
         "stockout_risks": stockout_risks,
         "expiry_risks": expiry_risks,
         "transfer_recommendations": transfer_recommendations,
@@ -531,10 +566,19 @@ def recommend_transfers(items: list[InventoryItem], today: date) -> list[dict[st
                         "to_hospital": recipient.hospital.name,
                         "recommended_quantity": recommended_quantity,
                         "available_surplus": donor_surplus,
+                        "donor_stock_after_transfer": donor.quantity - recommended_quantity,
+                        "donor_safety_stock_required": max(
+                            donor.minimum_stock,
+                            math.ceil(donor_daily_consumption * 14),
+                        ),
+                        "recipient_shortage_quantity": required_quantity,
                         "recipient_days_until_stockout": recipient_days,
                         "recipient_daily_consumption": recipient_daily_consumption,
                         "batch_number": batch.batch_number,
                         "batch_days_to_expiry": expiry_days,
+                        "batch_expiry_date": batch.expires_on.isoformat(),
+                        "estimated_transit_days": transit_days,
+                        "feasibility": "feasible",
                         "storage_conditions": recipient.medicine.storage_conditions,
                         "explanation": (
                             f"{recipient.hospital.name} may run short in {recipient_days} days, "
@@ -774,6 +818,7 @@ def create_batch(
 def record_consumption(
     item_id: int,
     payload: ConsumptionCreate,
+    response: Response,
     session: Session = Depends(get_db),
 ) -> dict[str, Any]:
     item = session.get(InventoryItem, item_id)
@@ -788,12 +833,12 @@ def record_consumption(
         )
     )
     if existing:
-        raise HTTPException(
-            status_code=409,
-            detail="A consumption record already exists for this inventory item and date.",
-        )
-    record = ConsumptionRecord(inventory_item_id=item.id, **payload.model_dump())
-    session.add(record)
+        record = existing
+        record.quantity_consumed = payload.quantity_consumed
+        response.status_code = status.HTTP_200_OK
+    else:
+        record = ConsumptionRecord(inventory_item_id=item.id, **payload.model_dump())
+        session.add(record)
     session.commit()
     session.refresh(record)
     return {

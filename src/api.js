@@ -24,3 +24,53 @@ async function request(path, options = {}) {
 export function getDashboard() {
   return request("/api/dashboard");
 }
+
+export function getHospitals() {
+  return request("/api/hospitals");
+}
+
+export function getMedicines() {
+  return request("/api/medicines");
+}
+
+export function createHospital(payload) {
+  return request("/api/hospitals", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createMedicine(payload) {
+  return request("/api/medicines", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createInventory(payload) {
+  return request("/api/inventory", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateInventory(itemId, payload) {
+  return request(`/api/inventory/${itemId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createBatch(itemId, payload) {
+  return request(`/api/inventory/${itemId}/batches`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function recordConsumption(itemId, payload) {
+  return request(`/api/inventory/${itemId}/consumption`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

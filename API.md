@@ -22,11 +22,15 @@ This demo has no login or authorization. All routes are open to callers that can
 | POST | `/inventory/{item_id}/batches` | Add a batch |
 | POST | `/inventory/{item_id}/consumption` | Record consumption |
 
+Consumption is stored as one daily total per inventory record and date. Posting a new date returns `201`; posting an existing date replaces that day's value and returns `200`. Consumption history does not change the on-hand quantity.
+
 ## 3. Intelligence
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/dashboard` | Return forecasts, expiry risks, transfer suggestions and procurement recommendations |
+| GET | `/dashboard` | Return inventory, all stockout prediction levels, expiry risks, transfer suggestions and procurement recommendations |
 | GET | `/transfers` | Return current redistribution suggestions |
+
+Prediction rows include estimated stockout date, lead-time gap, and estimated quantity needed to cover that gap where consumption data is available. The demo classifies Critical at 3 or fewer stock days, High through supplier lead time, Watch within lead time plus 3 days or below minimum stock, and Healthy otherwise.
 
 ## 4. Common response shapes
 Success:

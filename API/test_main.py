@@ -1,5 +1,5 @@
 import unittest
-from datetime import date
+from datetime import date, timedelta
 import os
 
 from fastapi.testclient import TestClient
@@ -50,6 +50,10 @@ class SupplyIntelligenceTests(unittest.TestCase):
 
         self.assertEqual(dashboard["metrics"]["hospital_count"], 4)
         self.assertEqual(dashboard["metrics"]["medicine_count"], 5)
+        self.assertEqual(
+            len(dashboard["stockout_predictions"]),
+            dashboard["metrics"]["inventory_record_count"],
+        )
         city_paracetamol = next(
             row
             for row in dashboard["stockout_risks"]
@@ -58,6 +62,28 @@ class SupplyIntelligenceTests(unittest.TestCase):
         )
         self.assertEqual(city_paracetamol["days_until_stockout"], 4)
         self.assertEqual(city_paracetamol["daily_consumption"], 5)
+        city_prediction = next(
+            row
+            for row in dashboard["stockout_predictions"]
+            if row["hospital"] == "City General Hospital"
+            and row["medicine"] == "Paracetamol"
+        )
+        self.assertEqual(city_prediction["risk_level"], "high")
+        self.assertEqual(city_prediction["lead_time_gap_days"], 3)
+        self.assertEqual(city_prediction["shortage_quantity"], 15)
+        self.assertEqual(
+            city_prediction["estimated_stockout_date"],
+            (date.today() + timedelta(days=4)).isoformat(),
+        )
+        city_order = next(
+            row
+            for row in dashboard["procurement_recommendations"]
+            if row["hospital"] == "City General Hospital"
+            and row["medicine"] == "Paracetamol"
+        )
+        self.assertEqual(city_order["coverage_days"], 14)
+        self.assertEqual(city_order["eligible_incoming_quantity"], 0)
+        self.assertEqual(city_order["suggested_order_quantity"], 115)
         northside_inventory = next(
             row
             for row in dashboard["inventory"]
@@ -75,6 +101,32 @@ class SupplyIntelligenceTests(unittest.TestCase):
             and row["medicine"] == "Paracetamol"
         )
         self.assertEqual(northside_paracetamol["at_risk_quantity"], 40)
+        self.assertIn("expires_on", northside_paracetamol)
+
+    def test_prediction_with_three_days_of_stock_is_critical(self) -> None:
+        item = self.session.scalar(
+            select(InventoryItem)
+            .join(InventoryItem.hospital)
+            .join(InventoryItem.medicine)
+            .where(
+                Hospital.name == "City General Hospital",
+                InventoryItem.daily_consumption == 5,
+            )
+        )
+        if item is None:
+            self.fail("Expected demo inventory was not seeded.")
+        item.quantity = 15
+        self.session.commit()
+
+        prediction = next(
+            row
+            for row in build_dashboard(self.session)["stockout_predictions"]
+            if row["hospital"] == item.hospital.name
+            and row["medicine"] == item.medicine.name
+        )
+
+        self.assertEqual(prediction["days_until_stockout"], 3)
+        self.assertEqual(prediction["risk_level"], "critical")
 
     def test_transfer_is_sized_to_surplus_and_usable_batch_stock(self) -> None:
         dashboard = build_dashboard(self.session)
@@ -87,6 +139,10 @@ class SupplyIntelligenceTests(unittest.TestCase):
 
         self.assertEqual(recommendation["from_hospital"], "Northside Hospital")
         self.assertLessEqual(recommendation["recommended_quantity"], recommendation["available_surplus"])
+        self.assertGreaterEqual(
+            recommendation["donor_stock_after_transfer"],
+            recommendation["donor_safety_stock_required"],
+        )
         self.assertLessEqual(
             recommendation["recommended_quantity"],
             recommendation["recipient_daily_consumption"] * (recommendation["batch_days_to_expiry"] - 1),
@@ -107,6 +163,29 @@ class SupplyIntelligenceTests(unittest.TestCase):
         record_count = len(list(self.session.scalars(select(ConsumptionRecord.id))))
 
         self.assertEqual(record_count, item_count * 30)
+
+    def test_recording_consumption_for_an_existing_date_updates_that_daily_total(self) -> None:
+        item = self.session.scalar(select(InventoryItem))
+        if item is None:
+            self.fail("Demo inventory was not seeded.")
+        existing_quantity = item.quantity
+        record_count = len(list(self.session.scalars(select(ConsumptionRecord.id))))
+        client = self.api_client()
+        try:
+            response = client.post(
+                f"/api/inventory/{item.id}/consumption",
+                json={"recorded_on": date.today().isoformat(), "quantity_consumed": 12},
+            )
+        finally:
+            client.close()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["quantity_consumed"], 12)
+        self.assertEqual(
+            len(list(self.session.scalars(select(ConsumptionRecord.id)))),
+            record_count,
+        )
+        self.assertEqual(item.quantity, existing_quantity)
 
     def test_api_creates_and_updates_persistent_inventory_data(self) -> None:
         client = self.api_client()

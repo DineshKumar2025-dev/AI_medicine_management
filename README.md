@@ -47,6 +47,8 @@ Set `SEED_DEMO_DATA=false` in `.env` to start with an empty business database. U
 - `GET /api/dashboard` returns forecasts calculated from the saved data.
 - `GET /api/transfers` returns current redistribution recommendations.
 
+The Inventory screen supports adding facilities and medicines, assigning stock, editing quantities and thresholds, adding batch/expiry details, and recording daily consumption for forecasting. Consumption history does not automatically change on-hand stock; batch quantities are recorded as part of the current inventory total.
+
 The application requires PostgreSQL and will not start with a SQLite URL or without `DATABASE_URL`. It does not use SQLite at runtime; the old `medsupply.db` was read only to create the one-time PostgreSQL import file below.
 The demo has no login or authorization; API endpoints are open to anyone who can reach the service. Run it only in a trusted local/demo environment and do not expose it publicly or use it for real patient-care operations.
 
@@ -58,9 +60,12 @@ This is a pgAdmin-executable SQL export, not pgAdmin's native custom-format `.ba
 
 ## Demo behavior
 
+- Analytical tables support combined search, facility/medicine/status filters, date ranges where applicable, sortable columns, sticky headers, and 10/25/50/100-row pagination. The inventory page summarizes total, low-stock, healthy, and expiry-risk records.
+- Prediction risk labels use a transparent demo rule: Critical at 3 or fewer stock days; High when stock is projected to run out by supplier lead time; Watch within lead time plus 3 days or below minimum; Healthy otherwise.
+- Procurement quantity is calculated as `ceil(daily use × (supplier lead time + 14 coverage days)) + minimum stock − on-hand − eligible incoming`. The 14-day coverage and minimum stock are separate inputs; incoming stock is not currently modeled.
 - Forecasts estimate days of stock from a rolling 30-day average of recorded consumption and flag inventory that may not last through supplier lead time.
 - Expiry risk uses batch quantities, expiry dates, and a first-expiry-first-out consumption estimate.
-- Transfer proposals are constrained by projected recipient need, donor surplus, one assumed transit day, and consumption before batch expiry.
+- Transfer recommendations are constrained by projected recipient need, donor surplus, one assumed transit day, and consumption before batch expiry.
 - Recommendations do not change inventory; any real transfer must be reviewed and completed through facility procedures.
 - Procurement quantities cover supplier lead time plus a 14-day buffer and minimum stock.
 - The app never triggers real-world medicine movement; redistribution recommendations are for decision support only.

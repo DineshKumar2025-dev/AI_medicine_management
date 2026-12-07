@@ -6,7 +6,10 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     proxy: {
-      "/api": "http://localhost:8000",
+      "/api": "ai-medision-manahgement.onrender.com:8000",
     },
+    allowedHosts: [
+      'ai-medision-manahgement.onrender.com'
+    ]
   },
 });
