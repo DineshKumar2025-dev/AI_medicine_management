@@ -2,9 +2,11 @@ import math
 import os
 from datetime import date, timedelta
 from typing import Any
-
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Response, status
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import (
@@ -21,6 +23,10 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, rela
 
 load_dotenv()
 DATABASE_URL = os.getenv("DATABASE_URL")
+# Frontend build directory
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR / "dist"
+
 if not DATABASE_URL:
     raise RuntimeError(
         "DATABASE_URL is required. Copy .env.example to .env and configure PostgreSQL."
@@ -858,3 +864,30 @@ def get_transfers(session: Session = Depends(get_db)) -> list[dict[str, Any]]:
 @app.get("/api/dashboard")
 def dashboard(session: Session = Depends(get_db)) -> dict[str, Any]:
     return build_dashboard(session)
+
+
+if (FRONTEND_DIR / "index.html").is_file():
+    assets_dir = FRONTEND_DIR / "assets"
+    if assets_dir.is_dir():
+        app.mount(
+            "/assets",
+            StaticFiles(directory=assets_dir),
+            name="assets",
+        )
+
+    @app.api_route(
+        "/{full_path:path}",
+        methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        include_in_schema=False,
+    )
+    async def serve_frontend(full_path: str, request: Request):
+        if request.method not in {"GET", "HEAD"}:
+            raise HTTPException(status_code=404, detail="Not found.")
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found.")
+
+        requested_file = (FRONTEND_DIR / full_path).resolve()
+        if FRONTEND_DIR.resolve() in requested_file.parents and requested_file.is_file():
+            return FileResponse(requested_file)
+
+        return FileResponse(FRONTEND_DIR / "index.html")
